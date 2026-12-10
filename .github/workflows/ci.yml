@@ -73,9 +73,8 @@ jobs:
           cache-dependency-path: lumine/package-lock.json
       - name: Install Linux build and headless-display dependencies
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y xvfb libx11-dev libxkbfile-dev libsecret-1-dev
+        working-directory: lumine
+        run: node script/install-headless-dependencies.js xvfb libx11-dev libxkbfile-dev libsecret-1-dev
       - name: Use HTTPS for public Git dependencies
         run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - name: Install adapter dependencies
@@ -137,9 +136,8 @@ jobs:
           cache: npm
           cache-dependency-path: lumine/package-lock.json
       - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y xvfb libx11-dev libxkbfile-dev libsecret-1-dev clang libicu-dev libcurl4-openssl-dev libxml2-dev libncurses-dev libz-dev
+        working-directory: lumine
+        run: node script/install-headless-dependencies.js xvfb libx11-dev libxkbfile-dev libsecret-1-dev clang libicu-dev libcurl4-openssl-dev libxml2-dev libncurses-dev libz-dev
       - name: Use HTTPS for public Git dependencies
         run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - name: Install adapter dependencies
