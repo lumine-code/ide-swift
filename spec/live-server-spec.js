@@ -4,8 +4,8 @@ const path = require("node:path");
 const { LiveLspClient } = require("./helpers/live-lsp-client");
 const { createProject, prepareProject, removeProject } = require("./helpers/project");
 const { exerciseServer } = require("./helpers/exercise-server");
-const { serverPath, toolchainPath, liveSuite } = require("./helpers/environment");
-liveSuite("ide-swift real SourceKit-LSP protocol", () => {
+const { toolchainPath, liveSuite } = require("./helpers/environment");
+liveSuite("ide-swift real SourceKit-LSP protocol", (getServerPath) => {
   let directory, client, edge, timeout;
   beforeAll(() => {
     timeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
@@ -17,7 +17,7 @@ liveSuite("ide-swift real SourceKit-LSP protocol", () => {
   beforeEach(async () => {
     jasmine.useRealClock();
     directory = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), "ide-swift-live-"));
-    lumine.config.set("ide-swift.serverPath", serverPath);
+    lumine.config.set("ide-swift.serverPath", getServerPath());
     lumine.config.set("ide-swift.toolchainPath", toolchainPath);
     const main = (await lumine.packages.activatePackage("ide-swift")).mainModule;
     edge = main.consumeIde({
@@ -29,6 +29,7 @@ liveSuite("ide-swift real SourceKit-LSP protocol", () => {
     });
   });
   afterEach(async () => {
+    if (!getServerPath()) return;
     await client.stop();
     edge.dispose();
     for (const key of ["serverPath", "toolchainPath"]) lumine.config.unset(`ide-swift.${key}`);
@@ -37,7 +38,7 @@ liveSuite("ide-swift real SourceKit-LSP protocol", () => {
   });
   it("serves compiler diagnostics, intelligence, module navigation, edits, hints, semantics and indexed hierarchies", async () => {
     const fixture = createProject(directory);
-    await prepareProject(fixture, serverPath, toolchainPath);
+    await prepareProject(fixture, getServerPath(), toolchainPath);
     await client.start();
     const covered = await exerciseServer(client, fixture);
     expect(covered).toEqual(

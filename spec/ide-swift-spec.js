@@ -198,19 +198,21 @@ describe("ide-swift adapter and distribution integrity", () => {
     expect(server.probe).toHaveBeenCalledWith(executable, launch.env, undefined);
   });
   it("skips an unusable PATH candidate but refuses to replace an explicit invalid selection", async () => {
-    spyOn(resolver, "findExecutables").and.returnValue([
+    spyOn(resolver, "findExecutables").and.resolveTo([
       path.join(directory, "absent"),
       process.execPath,
     ]);
     spyOn(server, "probe").and.resolveTo();
+    const { signal } = new AbortController();
     expect(
       (
-        await server.resolveServer(resolutionContext({ managedServer: null, resolver }), {
+        await server.resolveServer(resolutionContext({ managedServer: null, resolver, signal }), {
           serverPath: "",
           toolchainPath: "",
         })
       ).command,
     ).toBe(process.execPath);
+    expect(resolver.findExecutables).toHaveBeenCalledOnceWith("sourcekit-lsp", { signal });
     await expectAsync(
       server.resolveServer(
         resolutionContext({ managedServer: { binaryPath: process.execPath }, resolver }),

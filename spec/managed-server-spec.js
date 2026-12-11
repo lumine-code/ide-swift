@@ -6,7 +6,7 @@ const { LiveLspClient } = require("./helpers/live-lsp-client");
 const { createProject, prepareProject, removeProject } = require("./helpers/project");
 const { exerciseServer } = require("./helpers/exercise-server");
 const { liveSuite } = require("./helpers/environment");
-liveSuite("ide-swift verified managed toolchain", () => {
+liveSuite("ide-swift verified managed toolchain", (getServerPath) => {
   let directory, client, edge, managed, manager, timeout;
   beforeAll(() => {
     timeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
@@ -31,6 +31,7 @@ liveSuite("ide-swift verified managed toolchain", () => {
     });
   });
   afterEach(async () => {
+    if (!getServerPath()) return;
     await client?.stop();
     edge?.dispose();
     managed?.dispose();

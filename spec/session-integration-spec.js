@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const { createProject, prepareProject, removeProject, position } = require("./helpers/project");
-const { serverPath, toolchainPath, liveSuite } = require("./helpers/environment");
+const { toolchainPath, liveSuite } = require("./helpers/environment");
 const until = async (check, label) => {
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
@@ -12,7 +12,7 @@ const until = async (check, label) => {
   }
   throw new Error(`${label} timed out`);
 };
-liveSuite("ide-swift real editor routing and process ownership", () => {
+liveSuite("ide-swift real editor routing and process ownership", (getServerPath) => {
   let directory, editor, service, clientMain, previousPaths, timeout, diagnostics, edge;
   beforeAll(() => {
     timeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
@@ -25,7 +25,7 @@ liveSuite("ide-swift real editor routing and process ownership", () => {
     jasmine.useRealClock();
     previousPaths = lumine.project.getPaths();
     directory = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), "ide-swift-editor-"));
-    lumine.config.set("ide-swift.serverPath", serverPath);
+    lumine.config.set("ide-swift.serverPath", getServerPath());
     lumine.config.set("ide-swift.toolchainPath", toolchainPath);
     for (const name of ["language-swift", "ide", "ide-swift"])
       await lumine.packages.activatePackage(name);
@@ -35,6 +35,7 @@ liveSuite("ide-swift real editor routing and process ownership", () => {
     edge = service.onDidPublishDiagnostics((event) => diagnostics.push(event));
   });
   afterEach(async () => {
+    if (!getServerPath()) return;
     edge?.dispose();
     editor?.destroy();
     for (const name of ["ide-swift", "ide", "language-swift"])
@@ -62,7 +63,7 @@ liveSuite("ide-swift real editor routing and process ownership", () => {
   };
   it("routes real providers and applies compiler actions and UTF-16 workspace edits", async () => {
     const fixture = createProject(directory);
-    await prepareProject(fixture, serverPath, toolchainPath);
+    await prepareProject(fixture, getServerPath(), toolchainPath);
     const session = await open(fixture);
     await until(
       () =>
@@ -170,7 +171,7 @@ liveSuite("ide-swift real editor routing and process ownership", () => {
   });
   it("honours every advertised feature gate and reattaches after awaited unload", async () => {
     const fixture = createProject(directory);
-    await prepareProject(fixture, serverPath, toolchainPath);
+    await prepareProject(fixture, getServerPath(), toolchainPath);
     const session = await open(fixture);
     await until(
       () =>
