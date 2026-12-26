@@ -10,15 +10,7 @@ const {
   position,
 } = require("../../spec/helpers/project");
 const { toolchainPath, liveSuite } = require("../../spec/helpers/environment");
-const until = async (check, label) => {
-  const deadline = Date.now() + 120000;
-  while (Date.now() < deadline) {
-    const value = await check();
-    if (value) return value;
-    await new Promise((resolve) => setTimeout(resolve, 35));
-  }
-  throw new Error(`${label} timed out`);
-};
+const until = (check, label) => globalThis.conditionPromise(check, label, 120000, 35);
 liveSuite("ide-swift real editor routing and process ownership", (getServerPath) => {
   let directory, editor, service, clientMain, previousPaths, diagnostics, edge;
 

@@ -1,6 +1,5 @@
 const { describe, mock, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const { resolutionContext } = require("../../spec/helpers/server-resolution");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -161,18 +160,15 @@ describe("ide-swift adapter and distribution integrity", () => {
     t.mock.method(fs.promises, "realpath", async (file) => file);
     t.mock.method(server, "run", async () => selected);
     assert.equal(await server.resolveExecutable("/usr/bin/sourcekit-lsp", "darwin"), selected);
-    assert.deepEqual(
-      server.run.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(server.run), [
       [
-        [
-          "/usr/bin/xcrun",
-          ["--find", "sourcekit-lsp"],
-          {
-            signal: undefined,
-          },
-        ],
+        "/usr/bin/xcrun",
+        ["--find", "sourcekit-lsp"],
+        {
+          signal: undefined,
+        },
       ],
-    );
+    ]);
   });
   it("keeps native Linux executables and explicit macOS toolchains independent of xcrun", async (t) => {
     t.mock.method(fs.promises, "realpath", async (file) => file);
@@ -215,11 +211,7 @@ describe("ide-swift adapter and distribution integrity", () => {
     );
     assert.equal(launch.command, executable);
     assert.equal(launch.env.SOURCEKIT_TOOLCHAIN_PATH, directory);
-    assert.ok(
-      server.probe.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, [executable, launch.env, undefined]),
-      ),
-    );
+    globalThis.assertCalledWith(server.probe, executable, launch.env, undefined);
   });
   it("skips an unusable PATH candidate but refuses to replace an explicit invalid selection", async (t) => {
     const findExecutablesResult = [path.join(directory, "absent"), process.execPath];
@@ -235,10 +227,9 @@ describe("ide-swift adapter and distribution integrity", () => {
       ).command,
       process.execPath,
     );
-    assert.deepEqual(
-      resolver.findExecutables.mock.calls.map((call) => call.arguments),
-      [["sourcekit-lsp", { signal }]],
-    );
+    assert.deepEqual(globalThis.callArgs(resolver.findExecutables), [
+      ["sourcekit-lsp", { signal }],
+    ]);
     await assert.rejects(
       server.resolveServer(
         resolutionContext({ managedServer: { binaryPath: process.execPath }, resolver }),
