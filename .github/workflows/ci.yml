@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high
+      - name: Run Node tests
+        run: npm run test:unit
       - run: npm run lint
       - run: npm run format:check
       - run: npm pack --dry-run
@@ -42,7 +44,6 @@ jobs:
       run:
         shell: bash
     env:
-      LUMINE_JASMINE_REPORTER: list
       LUMINE_DISABLE_SHELLING_OUT_FOR_ENVIRONMENT: "true"
       SWIFT_FIXTURE_ONLY: "1"
       LUMINE_HOME: ${{ github.workspace }}/ide-swift-spec-home
@@ -91,14 +92,14 @@ jobs:
       - name: Rebuild native modules for Electron
         working-directory: lumine
         run: npm run build
-      - name: Run the Jasmine spec suite
+      - name: Run the editor integration tests
         working-directory: lumine
         timeout-minutes: 20
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run --auto-servernum npm start -- --test ../ide-swift/spec
+            xvfb-run --auto-servernum node script/test-renderer.js ../ide-swift/test/integration
           else
-            npm start -- --test ../ide-swift/spec
+            node script/test-renderer.js ../ide-swift/test/integration
           fi
 
   integration:
@@ -106,7 +107,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      LUMINE_JASMINE_REPORTER: list
       LUMINE_TEST_PACKAGES: ide language-swift
       SWIFT_VERSION: 6.4.2
       REQUIRE_SOURCEKIT: 1
@@ -163,7 +163,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.test-home/packages"
           ln -s "$GITHUB_WORKSPACE/ide" "$GITHUB_WORKSPACE/.test-home/packages/ide"
           ln -s "$GITHUB_WORKSPACE/language-swift" "$GITHUB_WORKSPACE/.test-home/packages/language-swift"
-      - name: Run Jasmine specs against the real editor and server
+      - name: Run editor tests against the real editor and server
         working-directory: lumine
         timeout-minutes: 20
-        run: xvfb-run --auto-servernum npm start -- --dev --test ../ide-swift/spec
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../ide-swift/test/integration

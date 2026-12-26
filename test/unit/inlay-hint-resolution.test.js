@@ -1,4 +1,7 @@
-const { resolveInlayHint } = require("./helpers/exercise-server");
+const { describe, beforeEach, mock, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
+const { resolveInlayHint } = require("../../spec/helpers/exercise-server");
 
 describe("Swift live inlay hint resolution negotiation", () => {
   let client, hint;
@@ -7,13 +10,16 @@ describe("Swift live inlay hint resolution negotiation", () => {
     client = {
       capabilities: {},
       registrations: [],
-      request: jasmine.createSpy("request").and.resolveTo(hint),
+      request: mock.fn(async () => hint),
     };
   });
   it("resolves hints when the server advertises static resolve support", async () => {
     client.capabilities.inlayHintProvider = { resolveProvider: true };
-    expect(await resolveInlayHint(client, hint)).toBe(true);
-    expect(client.request).toHaveBeenCalledOnceWith("inlayHint/resolve", hint);
+    assert.equal(await resolveInlayHint(client, hint), true);
+    assert.deepEqual(
+      client.request.mock.calls.map((call) => call.arguments),
+      [["inlayHint/resolve", hint]],
+    );
   });
   it("uses dynamically registered resolve support", async () => {
     client.capabilities.inlayHintProvider = { resolveProvider: false };
@@ -21,15 +27,18 @@ describe("Swift live inlay hint resolution negotiation", () => {
       method: "textDocument/inlayHint",
       registerOptions: { resolveProvider: true },
     });
-    expect(await resolveInlayHint(client, hint)).toBe(true);
-    expect(client.request).toHaveBeenCalledOnceWith("inlayHint/resolve", hint);
+    assert.equal(await resolveInlayHint(client, hint), true);
+    assert.deepEqual(
+      client.request.mock.calls.map((call) => call.arguments),
+      [["inlayHint/resolve", hint]],
+    );
   });
   it("does not request optional resolution when it is unadvertised", async () => {
     for (const provider of [undefined, false, true, {}, { resolveProvider: false }]) {
       client.capabilities.inlayHintProvider = provider;
-      expect(await resolveInlayHint(client, hint)).toBe(false);
+      assert.equal(await resolveInlayHint(client, hint), false);
     }
-    expect(client.request).not.toHaveBeenCalled();
+    assert.equal(client.request.mock.callCount(), 0);
   });
   it("honours a dynamic registration that does not provide resolution", async () => {
     client.capabilities.inlayHintProvider = { resolveProvider: true };
@@ -38,15 +47,20 @@ describe("Swift live inlay hint resolution negotiation", () => {
       registerOptions: { resolveProvider: true },
     });
     client.registrations.push({ method: "textDocument/inlayHint" });
-    expect(await resolveInlayHint(client, hint)).toBe(false);
-    expect(client.request).not.toHaveBeenCalled();
+    assert.equal(await resolveInlayHint(client, hint), false);
+    assert.equal(client.request.mock.callCount(), 0);
   });
   it("fails when an advertised resolve request rejects or returns no hint", async () => {
     client.capabilities.inlayHintProvider = { resolveProvider: true };
     const error = Object.assign(new Error("method not found: inlayHint/resolve"), { code: -32601 });
-    client.request.and.rejectWith(error);
-    await expectAsync(resolveInlayHint(client, hint)).toBeRejectedWith(error);
-    client.request.and.resolveTo(null);
-    await expectAsync(resolveInlayHint(client, hint)).toBeRejectedWithError(/no usable result/);
+    const failure = error;
+    client.request.mock.mockImplementation(async () => {
+      throw failure;
+    });
+    await assert.rejects(resolveInlayHint(client, hint), (actual) =>
+      isDeepStrictEqual(actual, error),
+    );
+    client.request.mock.mockImplementation(async () => null);
+    await assert.rejects(resolveInlayHint(client, hint), { message: /no usable result/ });
   });
 });
