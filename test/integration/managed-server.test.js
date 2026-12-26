@@ -45,7 +45,14 @@ liveSuite("ide-swift verified managed toolchain", (getServerPath) => {
   );
   it(
     "verifies the complete official SDK, stages all resources and launches its real server",
-    { timeout: 900000 },
+    {
+      timeout: 900000,
+      skip:
+        !process.env.CI &&
+        !process.env.REQUIRE_SOURCEKIT &&
+        process.env.LUMINE_TEST_MANAGED_INSTALL !== "1" &&
+        "Set LUMINE_TEST_MANAGED_INSTALL=1 to download and install the Swift SDK.",
+    },
     async (t) => {
       if (!getServerPath()) return t.skip("SourceKit-LSP is unavailable.");
 

@@ -38,6 +38,10 @@ Project `.swift-format` files govern formatting. Feature switches control which 
 - `ide`: consumed to register SourceKit-LSP and its matched toolchain.
 - `background-tips.provider`: provided to background-tips to describe Swift packages and toolchain setup.
 
+## Testing
+
+The managed installation test downloads and installs the Swift SDK in a temporary directory. Set `LUMINE_TEST_MANAGED_INSTALL=1` when running `npm test` locally to include it. The integration workflow enables this test with `REQUIRE_SOURCEKIT`.
+
 ## Contributing
 
 Got ideas to make this package better, found a bug, or want to help add new features? Just drop your thoughts on GitHub. Any feedback is welcome!
